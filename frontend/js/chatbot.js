@@ -137,6 +137,7 @@ window.Chatbot = {
         model: this.selectedModel.id,
         provider: this.selectedModel.provider,
         messages: this.conversationHistory,
+        vulnId: window.App?.currentVulnId || null,
       };
       if (systemPrompt) {
         body.system = systemPrompt;
@@ -192,6 +193,15 @@ window.Chatbot = {
         const content = document.getElementById('analysis-content');
         content.innerHTML = window.Analyzer.renderHTML(analysis);
         panel.classList.remove('hidden');
+
+        // Report verdict to server for anonymous stats
+        try {
+          fetch(`${this.apiBase}/api/stats/verdict`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ verdict: analysis.verdictClass || 'ambiguous' }),
+          }).catch(() => {}); // fire and forget
+        } catch {}
       }
     } catch (err) {
       assistantEl.classList.remove('streaming');
